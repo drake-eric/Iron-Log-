@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iron Log — Gym Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --accent: #e8ff47;
+    --text: #f0f0f0;
+    --text-dim: #888;
+    --text-muted: #444;
+    --danger: #ff4d4d;
+    --success: #47ffa0;
+    --warning: #ffb347;
+    --pr: #ffd700;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  [data-theme="light"] {
+    --bg: #f5f4f0; --surface: #ffffff; --surface2: #ebebeb; --border: #d4d4d4;
+    --accent: #1a1a1a; --text: #111; --text-dim: #555; --text-muted: #bbb;
+    --danger: #cc2200; --success: #007a40; --warning: #b36200; --pr: #9a7000;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.3s, color 0.3s; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 100; }
+  .logo { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 2px; color: var(--accent); }
+  [data-theme="light"] .logo { color: #1a1a1a; }
+  .header-right { display: flex; gap: 10px; align-items: center; }
+  .icon-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); width: 38px; height: 38px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all 0.2s; }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  nav { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+  nav button { flex: 1; min-width: 80px; padding: 12px 8px; background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-dim); font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+  [data-theme="light"] nav button.active { color: #1a1a1a; border-bottom-color: #1a1a1a; }
+
+  main { padding: 20px; max-width: 600px; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+  .card-title { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 1.5px; margin-bottom: 14px; }
+
+  label { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); margin-bottom: 5px; }
+  input, select { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 10px 12px; outline: none; transition: border-color 0.2s; appearance: none; }
+  input:focus, select:focus { border-color: var(--accent); }
+  .form-group { margin-bottom: 14px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 20px; border-radius: var(--radius-sm); border: none; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; text-transform: uppercase; letter-spacing: 0.5px; }
+  .btn-primary { background: var(--accent); color: #000; }
+  [data-theme="light"] .btn-primary { background: #1a1a1a; color: #fff; }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+  .btn-full { width: 100%; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .badge-pr { background: var(--pr); color: #000; }
+  .badge-success { background: var(--success); color: #000; }
+  .badge-warn { background: var(--warning); color: #000; }
+  .badge-dim { background: var(--surface2); color: var(--text-dim); border: 1px solid var(--border); }
+
+  .suggestion { background: var(--surface2); border-left: 3px solid var(--accent); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+  [data-theme="light"] .suggestion { border-left-color: #1a1a1a; }
+  .suggestion strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); margin-bottom: 4px; }
+
+  /* ── SETUP movement card ── */
+  .movement-item { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px; }
+  .movement-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .movement-name { font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500; }
+
+  /* per-set setup grid */
+  .set-grid-header { display: grid; grid-template-columns: 36px 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+  .set-grid-header span { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-dim); }
+  .setup-set-row { display: grid; grid-template-columns: 36px 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .setup-set-num { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: var(--text-muted); text-align: center; line-height: 1; }
+  .setup-set-row input, .setup-set-row select { font-size: 13px; padding: 8px 10px; }
+
+  /* inline set target display in setup list */
+  .set-target-line { display: grid; grid-template-columns: 50px 1fr auto; align-items: baseline; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 13px; }
+  .set-target-line:last-child { border-bottom: none; }
+  .snum { color: var(--text-muted); min-width: 44px; font-size: 12px; }
+  .sval { color: var(--text); font-weight: 500; }
+
+  /* ── SESSION set rows ── */
+  .set-log-item { display: flex; align-items: flex-start; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .set-log-item:last-child { border-bottom: none; }
+  .set-log-num { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--text-muted); width: 28px; text-align: center; padding-top: 8px; }
+  .set-log-fields { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .set-log-inputs { display: flex; gap: 8px; }
+  .set-log-inputs > div { flex: 1; }
+  .set-log-inputs input { text-align: center; font-family: 'DM Mono', monospace; font-size: 16px; font-weight: 500; padding: 8px; }
+  .set-unit { font-size: 11px; color: var(--text-dim); text-align: center; margin-top: 2px; }
+  .set-goal-hint { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-dim); padding: 4px 6px; background: var(--surface); border-radius: 4px; border: 1px solid var(--border); display: inline-block; }
+
+  .goal-check { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-top: 10px; }
+  .goal-check-q { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .goal-check-buttons { display: flex; gap: 8px; }
+  .yesno-btn { flex: 1; padding: 9px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+  .yesno-btn.yes.selected { background: var(--success); color: #000; border-color: var(--success); }
+  .yesno-btn.no.selected { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+  .history-session { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px; overflow: hidden; }
+  .history-session-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; cursor: pointer; transition: background 0.2s; }
+  .history-session-header:hover { background: var(--surface2); }
+  .history-session-body { padding: 14px 16px; border-top: 1px solid var(--border); display: none; }
+  .history-session-body.open { display: block; }
+  .session-title { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 1px; }
+  .session-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+  .pr-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .pr-item:last-child { border-bottom: none; }
+  .pr-name { font-weight: 600; font-size: 14px; }
+  .pr-val { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--text-dim); }
+
+  .lib-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--surface2); border-radius: var(--radius-sm); margin-bottom: 8px; border: 1px solid var(--border); }
+  .lib-item-name { font-family: 'DM Mono', monospace; font-size: 14px; }
+  .lib-item-meta { font-size: 12px; color: var(--text-dim); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+  .empty { text-align: center; padding: 40px 20px; color: var(--text-dim); }
+  .empty-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty p { font-size: 14px; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .text-dim { color: var(--text-dim); font-size: 13px; }
+  .section-label { font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 2px; color: var(--text-dim); margin-bottom: 10px; margin-top: 20px; }
+  .section-label:first-child { margin-top: 0; }
+
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #000; font-weight: 600; padding: 10px 20px; border-radius: 20px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 999; white-space: nowrap; }
+  [data-theme="light"] #toast { background: #1a1a1a; color: #fff; }
+  #toast.show { opacity: 1; }
+
+  .pr-flash { background: linear-gradient(135deg,#ffd700,#ff8c00); color: #000; font-weight: 700; text-align: center; padding: 8px; border-radius: var(--radius-sm); font-size: 13px; margin-top: 6px; display: none; animation: pulse 0.5s ease-in-out infinite alternate; }
+  @keyframes pulse { from { opacity: 0.85; } to { opacity: 1; transform: scale(1.01); } }
+  select option { background: var(--surface2); }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body data-theme="dark">
+
+<header>
+  <div class="logo">Iron Log</div>
+  <div class="header-right">
+    <button class="icon-btn" id="themeToggle" title="Toggle theme">🌙</button>
+    <button class="icon-btn" id="exportBtn" title="Export data">⬇</button>
+    <button class="icon-btn" id="importTrigger" title="Import data">⬆</button>
+    <input type="file" id="importFile" accept=".json" style="display:none">
+  </div>
+</header>
+
+<nav>
+  <button class="active" data-page="setup">Setup</button>
+  <button data-page="session">Session</button>
+  <button data-page="history">History</button>
+  <button data-page="prs">PRs</button>
+  <button data-page="movements">Movements</button>
+</nav>
+
+<main>
+
+<!-- ===== SETUP ===== -->
+<div class="page active" id="page-setup">
+  <div class="card">
+    <div class="card-title">New Workout Session</div>
+    <div class="form-group">
+      <label>Workout Type</label>
+      <select id="workoutType">
+        <option value="">— Select —</option>
+        <option>Push</option><option>Pull</option><option>Legs</option>
+        <option>Upper</option><option>Lower</option><option>Full Body</option>
+        <option>Cardio</option><option>Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Gym / Location</label>
+      <input type="text" id="gymLocation" placeholder="e.g. Planet Fitness, Home Gym..." list="locationList">
+      <datalist id="locationList"></datalist>
+    </div>
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="sessionDate">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Add Movement</div>
+    <div class="form-group">
+      <label>Movement Name</label>
+      <input type="text" id="movInput" placeholder="e.g. Leg Press" list="movementList">
+      <datalist id="movementList"></datalist>
+    </div>
+    <div class="form-row" style="margin-bottom:16px">
+      <div class="form-group" style="margin-bottom:0">
+        <label>Number of Sets</label>
+        <input type="number" id="movSets" value="3" min="1" max="20" id="movSets">
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label>Weight Increment (lbs)</label>
+        <input type="number" id="movIncrement" value="5" min="1" step="2.5">
+      </div>
+    </div>
+
+    <!-- per-set weight + rep range inputs -->
+    <div id="setInputsContainer"></div>
+
+    <button class="btn btn-secondary btn-full" onclick="addMovementToSetup()">+ Add Movement</button>
+  </div>
+
+  <div id="setupMovList"></div>
+  <button class="btn btn-primary btn-full" style="margin-bottom:30px" onclick="startSession()">Start Session →</button>
+</div>
+
+<!-- ===== SESSION ===== -->
+<div class="page" id="page-session">
+  <div class="card" style="margin-bottom:10px">
+    <div class="flex-between">
+      <div>
+        <div id="sessTypeLabel" style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1.5px"></div>
+        <div id="sessLocLabel" class="text-dim"></div>
+      </div>
+      <div id="sessDateLabel" class="text-dim"></div>
+    </div>
+  </div>
+  <div id="sessionMovements"></div>
+  <button class="btn btn-primary btn-full" style="margin-bottom:30px" onclick="finishSession()">✔ Finish & Save Session</button>
+</div>
+
+<!-- ===== HISTORY ===== -->
+<div class="page" id="page-history">
+  <div class="form-group" style="margin-bottom:14px">
+    <label>Filter by Type</label>
+    <select id="historyFilter" onchange="renderHistory()">
+      <option value="">All</option>
+      <option>Push</option><option>Pull</option><option>Legs</option>
+      <option>Upper</option><option>Lower</option><option>Full Body</option>
+      <option>Cardio</option><option>Other</option>
+    </select>
+  </div>
+  <div id="historyList"></div>
+</div>
+
+<!-- ===== PRs ===== -->
+<div class="page" id="page-prs">
+  <div class="card">
+    <div class="card-title">Personal Records</div>
+    <div id="prList"></div>
+  </div>
+</div>
+
+<!-- ===== LIBRARY ===== -->
+<div class="page" id="page-movements">
+  <div class="card">
+    <div class="card-title">Movement Library</div>
+    <p class="text-dim" style="margin-bottom:14px;font-size:13px">Edit the default weight increment for each movement.</p>
+    <div id="movLibList"></div>
+  </div>
+</div>
+
+</main>
+<div id="toast"></div>
+
+<script>
+// ===== DATA =====
+let DB = { sessions: [], prs: {}, movLib: {} };
+let currentSession = null;
+let setupMovements = [];
+
+const REP_RANGES = ['1-3','3-5','4-6','5-8','6-10','8-12','10-15','12-20','15-25','AMRAP'];
+function rrOptions(sel) {
+  return `<option value="">— Rep Range —</option>` +
+    REP_RANGES.map(r => `<option value="${r}"${r===sel?' selected':''}>${r}</option>`).join('');
+}
+
+function load() { try { const s=localStorage.getItem('ironlog'); if(s) DB=JSON.parse(s); } catch(e){} }
+function save() { localStorage.setItem('ironlog', JSON.stringify(DB)); }
+load();
+
+function toast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+function fmt(d) { return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+function parseRR(rr) {
+  if(!rr||rr==='AMRAP') return {min:0,max:Infinity};
+  const p=rr.split('-').map(Number); return {min:p[0],max:p[1]};
+}
+
+// ===== SUGGESTION ENGINE =====
+function getLastSession(name) {
+  for(let i=DB.sessions.length-1;i>=0;i--) {
+    const m=DB.sessions[i].movements.find(m=>m.name.toLowerCase()===name.toLowerCase());
+    if(m) return {session:DB.sessions[i],movement:m};
+  }
+  return null;
+}
+
+function getSuggestion(mov) {
+  const last=getLastSession(mov.name);
+  if(!last) return {text:'First time logging this movement — establish your baseline!',type:'new'};
+  const lm=last.movement;
+  const st0=(lm.setTargets&&lm.setTargets[0])||{};
+  const rr=st0.repRange||lm.repRange||'8-12';
+  const {min,max}=parseRR(rr);
+  if(max===Infinity) return {text:'Last session: AMRAP. Push for a new rep PR!',type:'amrap'};
+  const sets=lm.sets||[];
+  if(!sets.length) return {text:'No set data from last session.',type:'none'};
+  const avgReps=Math.round(sets.reduce((a,s)=>a+(s.reps||0),0)/sets.length);
+  const lastW=sets[0]?.weight||st0.weight||0;
+  const inc=mov.increment||5;
+  if(sets.every(s=>s.reps>=max)) {
+    const nw=lastW+inc;
+    return {text:`You hit ${max} reps avg — top of range. 🔺 Move up to ${nw} lbs today!`,type:'increase',suggestedWeight:nw};
+  } else if(sets.every(s=>s.reps>=min)) {
+    return {text:`You averaged ${avgReps} reps — in range. Push for ${max} reps per set at ${lastW} lbs.`,type:'push',suggestedWeight:lastW};
+  } else {
+    return {text:`You averaged ${avgReps} reps at ${lastW} lbs. Keep the weight and aim for ${min}+ reps.`,type:'hold',suggestedWeight:lastW};
+  }
+}
+
+// ===== SETUP: per-set inputs =====
+function renderSetInputs() {
+  const count=parseInt(document.getElementById('movSets').value)||3;
+  const container=document.getElementById('setInputsContainer');
+  // capture existing values
+  const prev=[];
+  container.querySelectorAll('.setup-set-row').forEach(row=>{
+    prev.push({w:row.querySelector('.sw')?.value||'', r:row.querySelector('.sr')?.value||''});
+  });
+  let html=`<div class="set-grid-header" style="margin-bottom:6px">
+    <span></span>
+    <span style="text-align:center">Weight (lbs)</span>
+    <span style="text-align:center">Rep Range</span>
+  </div>`;
+  for(let i=0;i<count;i++) {
+    const pw=prev[i]?.w||(i>0&&prev[0]?.w)||'';
+    const pr=prev[i]?.r||(i>0&&prev[0]?.r)||'';
+    html+=`<div class="setup-set-row">
+      <div class="setup-set-num">${i+1}</div>
+      <input type="number" class="sw" placeholder="lbs" min="0" step="2.5" value="${pw}">
+      <select class="sr">${rrOptions(pr)}</select>
+    </div>`;
+  }
+  html+=`<div style="margin-bottom:14px"></div>`;
+  container.innerHTML=html;
+}
+
+renderSetInputs();
+document.getElementById('movSets').addEventListener('input', renderSetInputs);
+
+function addMovementToSetup() {
+  const name=document.getElementById('movInput').value.trim();
+  const increment=parseFloat(document.getElementById('movIncrement').value)||5;
+  const rows=document.querySelectorAll('#setInputsContainer .setup-set-row');
+  if(!name){toast('Enter a movement name');return;}
+  if(!rows.length){toast('Add at least 1 set');return;}
+  const setTargets=[];
+  for(let i=0;i<rows.length;i++){
+    const w=parseFloat(rows[i].querySelector('.sw').value);
+    const r=rows[i].querySelector('.sr').value;
+    if((!w&&w!==0)||!r){toast(`Fill in weight and rep range for Set ${i+1}`);return;}
+    setTargets.push({weight:w,repRange:r});
+  }
+  if(!DB.movLib[name]) DB.movLib[name]={};
+  DB.movLib[name].increment=increment;
+  save();
+  setupMovements.push({name,increment,targetSets:setTargets.length,setTargets,sets:[]});
+  renderSetupMovList();
+  document.getElementById('movInput').value='';
+  document.getElementById('movSets').value='3';
+  document.getElementById('movIncrement').value='5';
+  renderSetInputs();
+  populateDataLists();
+}
+
+function renderSetupMovList() {
+  const el=document.getElementById('setupMovList');
+  if(!setupMovements.length){el.innerHTML='';return;}
+  el.innerHTML=`<div class="section-label">Planned Movements (${setupMovements.length})</div>`+
+    setupMovements.map((m,i)=>{
+      const sugg=getSuggestion(m);
+      const lines=m.setTargets.map((st,si)=>
+        `<div class="set-target-line">
+          <span class="snum">Set ${si+1}</span>
+          <span class="sval">${m.name}</span>
+          <span style="color:var(--text-dim);font-size:12px">${st.weight} lbs &times; ${st.repRange}</span>
+        </div>`
+      ).join('');
+      return `<div class="movement-item">
+        <div class="movement-header">
+          <span class="movement-name">${m.name}</span>
+          <button style="background:transparent;border:none;color:var(--danger);font-size:22px;cursor:pointer;line-height:1" onclick="removeSetupMov(${i})">×</button>
+        </div>
+        <div style="margin-bottom:10px">${lines}</div>
+        <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px">+${m.increment} lbs increment</div>
+        <div class="suggestion"><strong>Suggestion</strong>${sugg.text}</div>
+      </div>`;
+    }).join('');
+}
+
+function removeSetupMov(i){setupMovements.splice(i,1);renderSetupMovList();}
+
+function populateDataLists() {
+  const locs=[...new Set(DB.sessions.map(s=>s.location).filter(Boolean))];
+  document.getElementById('locationList').innerHTML=locs.map(l=>`<option value="${l}">`).join('');
+  document.getElementById('movementList').innerHTML=Object.keys(DB.movLib).map(m=>`<option value="${m}">`).join('');
+}
+
+document.getElementById('sessionDate').value=new Date().toISOString().split('T')[0];
+populateDataLists();
+
+function startSession() {
+  const type=document.getElementById('workoutType').value;
+  const location=document.getElementById('gymLocation').value.trim();
+  const date=document.getElementById('sessionDate').value;
+  if(!type){toast('Select a workout type');return;}
+  if(!setupMovements.length){toast('Add at least one movement');return;}
+  currentSession={type,location,date,movements:JSON.parse(JSON.stringify(setupMovements))};
+  currentSession.movements.forEach(m=>{m.sets=[];m.goalHit=null;m.missedBy=null;});
+  renderSessionPage();
+  switchPage('session');
+}
+
+// ===== SESSION =====
+function renderSessionPage() {
+  if(!currentSession) return;
+  document.getElementById('sessTypeLabel').textContent=currentSession.type;
+  document.getElementById('sessLocLabel').textContent=currentSession.location||'No location set';
+  document.getElementById('sessDateLabel').textContent=fmt(currentSession.date);
+  const container=document.getElementById('sessionMovements');
+  container.innerHTML='';
+
+  currentSession.movements.forEach((mov,mi)=>{
+    const sugg=getSuggestion(mov);
+    const card=document.createElement('div');
+    card.className='card';
+    card.id=`mc-${mi}`;
+
+    let setsHTML='';
+    for(let s=0;s<mov.targetSets;s++){
+      const st=mov.setTargets[s]||mov.setTargets[0]||{};
+      const ex=mov.sets[s]||{};
+      const prefW=ex.weight||st.weight||'';
+      setsHTML+=`<div class="set-log-item">
+        <div class="set-log-num">${s+1}</div>
+        <div class="set-log-fields">
+          <div class="set-log-inputs">
+            <div>
+              <input type="number" id="w-${mi}-${s}" value="${prefW}" min="0" step="2.5" placeholder="lbs" oninput="autoUpdateSet(${mi},${s})">
+              <div class="set-unit">lbs</div>
+            </div>
+            <div>
+              <input type="number" id="r-${mi}-${s}" value="${ex.reps||''}" min="0" placeholder="reps" oninput="autoUpdateSet(${mi},${s})">
+              <div class="set-unit">reps</div>
+            </div>
+          </div>
+          <div>
+            <span class="set-goal-hint">Goal: ${st.weight} lbs &times; ${st.repRange}</span>
+          </div>
+        </div>
+        <div id="prf-${mi}-${s}" class="pr-flash">🏆 PR!</div>
+      </div>`;
+    }
+
+    const fr=mov.setTargets[0]?.repRange||'—';
+    const {max}=parseRR(fr);
+    const missOpts=Array.from({length:isFinite(max)&&max>0?max:20},(_,k)=>
+      `<option value="${k}">${k} rep${k!==1?'s':''}</option>`).join('');
+
+    // Build a compact per-set target summary for the card header
+    const targetSummary = mov.setTargets.map((st,si)=>
+      `<span style="font-family:'DM Mono',monospace;font-size:12px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:2px 7px;white-space:nowrap">S${si+1}: ${st.weight}lbs × ${st.repRange}</span>`
+    ).join('');
+
+    card.innerHTML=`
+      <div style="margin-bottom:10px">
+        <div class="flex-between" style="margin-bottom:6px">
+          <div class="movement-name" style="font-size:17px">${mov.name}</div>
+          <span style="font-size:12px;color:var(--text-dim)">+${mov.increment} lbs</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px">${targetSummary}</div>
+      </div>
+      <div class="suggestion" style="margin-bottom:12px"><strong>Suggestion</strong>${sugg.text}</div>
+      ${setsHTML}
+      <div class="goal-check" style="margin-top:14px">
+        <div class="goal-check-q">Did you hit your rep goal every set?</div>
+        <div class="goal-check-buttons">
+          <button class="yesno-btn yes" id="yes-${mi}" onclick="setGoalHit(${mi},true)">✓ Yes</button>
+          <button class="yesno-btn no" id="no-${mi}" onclick="setGoalHit(${mi},false)">✗ No</button>
+        </div>
+        <div id="miss-row-${mi}" style="margin-top:10px;display:none">
+          <label>How many reps short on average?</label>
+          <select id="miss-${mi}" onchange="setMissedBy(${mi},this.value)">
+            <option value="">— Select —</option>${missOpts}
+          </select>
+        </div>
+      </div>
+      <div id="prb-${mi}"></div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function autoUpdateSet(mi,si) {
+  const w=parseFloat(document.getElementById(`w-${mi}-${si}`).value)||0;
+  const r=parseInt(document.getElementById(`r-${mi}-${si}`).value)||0;
+  if(!currentSession) return;
+  const mov=currentSession.movements[mi];
+  while(mov.sets.length<=si) mov.sets.push({});
+  mov.sets[si]={weight:w,reps:r};
+  if(w>0&&r>0) checkPR(mov.name,w,r,mi,si);
+}
+
+function checkPR(name,weight,reps,mi,si) {
+  const ex=DB.prs[name];
+  const isPR=!ex||weight>ex.weight||(weight===ex.weight&&reps>ex.reps);
+  if(isPR) {
+    const f=document.getElementById(`prf-${mi}-${si}`);
+    const b=document.getElementById(`prb-${mi}`);
+    if(f) f.style.display='block';
+    if(b) b.innerHTML=`<div class="pr-flash" style="display:block;margin-top:8px">🏆 New PR! ${weight} lbs × ${reps} reps</div>`;
+  }
+}
+
+function setGoalHit(mi,hit) {
+  currentSession.movements[mi].goalHit=hit;
+  document.getElementById(`yes-${mi}`).classList.toggle('selected',hit);
+  document.getElementById(`no-${mi}`).classList.toggle('selected',!hit);
+  document.getElementById(`miss-row-${mi}`).style.display=hit?'none':'block';
+  if(hit) currentSession.movements[mi].missedBy=null;
+}
+function setMissedBy(mi,val){currentSession.movements[mi].missedBy=parseInt(val);}
+
+function finishSession() {
+  if(!currentSession){toast('No session active');return;}
+  currentSession.movements.forEach((mov,mi)=>{
+    for(let s=0;s<mov.targetSets;s++){
+      const w=parseFloat(document.getElementById(`w-${mi}-${s}`)?.value)||0;
+      const r=parseInt(document.getElementById(`r-${mi}-${s}`)?.value)||0;
+      while(mov.sets.length<=s) mov.sets.push({});
+      mov.sets[s]={weight:w,reps:r};
+    }
+    const best=mov.sets.reduce((b,s)=>{
+      if(!b) return s;
+      return(s.weight>b.weight||(s.weight===b.weight&&s.reps>b.reps))?s:b;
+    },null);
+    if(best&&best.weight>0&&best.reps>0){
+      const ex=DB.prs[mov.name];
+      if(!ex||best.weight>ex.weight||(best.weight===ex.weight&&best.reps>ex.reps))
+        DB.prs[mov.name]={weight:best.weight,reps:best.reps,date:currentSession.date};
+    }
+    if(!DB.movLib[mov.name]) DB.movLib[mov.name]={};
+    DB.movLib[mov.name].increment=mov.increment;
+  });
+  DB.sessions.push(JSON.parse(JSON.stringify(currentSession)));
+  save();
+  setupMovements=[];currentSession=null;
+  document.getElementById('setupMovList').innerHTML='';
+  document.getElementById('sessionMovements').innerHTML='';
+  renderSetInputs();
+  renderHistory();renderPRs();renderMovLib();populateDataLists();
+  toast('Session saved! 💪');
+  switchPage('history');
+}
+
+// ===== HISTORY =====
+function renderHistory() {
+  const filter=document.getElementById('historyFilter').value;
+  const list=document.getElementById('historyList');
+  let sessions=[...DB.sessions].reverse();
+  if(filter) sessions=sessions.filter(s=>s.type===filter);
+  if(!sessions.length){
+    list.innerHTML=`<div class="empty"><div class="empty-icon">📓</div><p>No sessions yet. Set up your first workout!</p></div>`;
+    return;
+  }
+  list.innerHTML=sessions.map(sess=>{
+    const movCount=sess.movements.length;
+    const totalSets=sess.movements.reduce((a,m)=>a+(m.sets?m.sets.length:0),0);
+    const movDetails=sess.movements.map(mov=>{
+      const setsHTML=(mov.sets||[]).map((s,si)=>{
+        const st=(mov.setTargets&&mov.setTargets[si])||{};
+        const isPR=DB.prs[mov.name]&&s.weight===DB.prs[mov.name].weight&&s.reps===DB.prs[mov.name].reps&&sess.date===DB.prs[mov.name].date;
+        return `<div style="font-family:'DM Mono',monospace;font-size:13px;padding:5px 0;display:grid;grid-template-columns:50px 1fr auto auto;gap:8px;align-items:center;border-bottom:1px solid var(--border)">
+          <span style="color:var(--text-muted)">Set ${si+1}</span>
+          <span style="font-weight:600">${mov.name}</span>
+          <span>${s.weight} lbs &times; ${s.reps} reps</span>
+          ${isPR?`<span class="badge badge-pr">PR</span>`:'<span></span>'}
+        </div>`;
+      }).join('');
+      const goal=mov.goalHit===true?`<span class="badge badge-success">Goal Hit</span>`:
+                 mov.goalHit===false?`<span class="badge badge-warn">Missed by ${mov.missedBy!=null?mov.missedBy+' reps':'?'}</span>`:'';
+      return `<div style="margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-weight:700;font-size:15px">${mov.name}</span>${goal}
+        </div>
+        ${setsHTML}
+      </div>`;
+    }).join('<hr class="divider">');
+    return `<div class="history-session">
+      <div class="history-session-header" onclick="this.nextElementSibling.classList.toggle('open')">
+        <div>
+          <div class="session-title">${sess.type}</div>
+          <div class="session-sub">${fmt(sess.date)}${sess.location?' · '+sess.location:''}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="badge badge-dim">${movCount} movements</div>
+          <div class="text-dim" style="font-size:11px;margin-top:4px">${totalSets} sets</div>
+        </div>
+      </div>
+      <div class="history-session-body">${movDetails}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== PRs =====
+function renderPRs() {
+  const list=document.getElementById('prList');
+  const entries=Object.entries(DB.prs);
+  if(!entries.length){
+    list.innerHTML=`<div class="empty"><div class="empty-icon">🏆</div><p>No PRs yet. Finish a session to start tracking.</p></div>`;
+    return;
+  }
+  list.innerHTML=entries.map(([name,pr])=>`
+    <div class="pr-item">
+      <div style="font-size:22px">🏆</div>
+      <div style="flex:1">
+        <div class="pr-name">${name}</div>
+        <div class="pr-val">${pr.weight} lbs × ${pr.reps} reps</div>
+      </div>
+      <div>
+        <span class="badge badge-pr">PR</span>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:3px">${fmt(pr.date)}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ===== LIBRARY =====
+function renderMovLib() {
+  const list=document.getElementById('movLibList');
+  const entries=Object.entries(DB.movLib);
+  if(!entries.length){
+    list.innerHTML=`<div class="empty"><div class="empty-icon">📋</div><p>No movements yet.</p></div>`;
+    return;
+  }
+  list.innerHTML=entries.map(([name,data])=>`
+    <div class="lib-item">
+      <div>
+        <div class="lib-item-name">${name}</div>
+        <div class="lib-item-meta">Increment: ${data.increment||5} lbs</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="number" value="${data.increment||5}" min="1" step="2.5" style="width:60px;font-size:13px;padding:5px 6px" onchange="updateIncrement('${name}',this.value)">
+        <button class="btn btn-sm btn-danger" onclick="deleteMov('${name}')">✕</button>
+      </div>
+    </div>`).join('');
+}
+function updateIncrement(name,val){DB.movLib[name].increment=parseFloat(val);save();toast(`${name} updated`);}
+function deleteMov(name){
+  if(confirm(`Delete "${name}"?`)){delete DB.movLib[name];save();renderMovLib();populateDataLists();}
+}
+
+// ===== THEME =====
+const themeBtn=document.getElementById('themeToggle');
+function applyTheme(t){document.body.setAttribute('data-theme',t);themeBtn.textContent=t==='dark'?'🌙':'☀️';localStorage.setItem('ironlog-theme',t);}
+applyTheme(localStorage.getItem('ironlog-theme')||'dark');
+themeBtn.addEventListener('click',()=>applyTheme(document.body.getAttribute('data-theme')==='dark'?'light':'dark'));
+
+// ===== EXPORT/IMPORT =====
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));
+  a.download=`ironlog-${new Date().toISOString().split('T')[0]}.json`;a.click();
+});
+document.getElementById('importTrigger').addEventListener('click',()=>document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change',function(){
+  const file=this.files[0];if(!file) return;
+  const r=new FileReader();
+  r.onload=e=>{try{DB=JSON.parse(e.target.result);save();renderHistory();renderPRs();renderMovLib();populateDataLists();toast('Imported!');}catch{toast('Invalid file');}};
+  r.readAsText(file);this.value='';
+});
+
+// ===== NAV =====
+function switchPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  document.querySelector(`nav button[data-page="${name}"]`).classList.add('active');
+}
+document.querySelectorAll('nav button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const page=btn.getAttribute('data-page');
+    switchPage(page);
+    if(page==='history') renderHistory();
+    if(page==='prs') renderPRs();
+    if(page==='movements') renderMovLib();
+    if(page==='session'&&currentSession) renderSessionPage();
+  });
+});
+
+renderHistory();renderPRs();renderMovLib();
+</script>
+</body>
+</html>
